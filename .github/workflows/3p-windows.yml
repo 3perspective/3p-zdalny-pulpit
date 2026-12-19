@@ -1,0 +1,189 @@
+name: 3P Pomoc zdalna — Windows x64
+
+# Buduje wyłącznie Windows x64: wersję przenośną i instalator (ten sam program; plik, którego nazwa
+# kończy się na "install.exe", od razu otwiera instalację). Okrojona kopia zadania
+# build-for-windows-flutter z upstream (RustDesk 1.5.5, flutter-build.yml) — różnice opisuje
+# docs/ZMIANY-3P.md. Bez podpisu kodu, bez MSI, bez sterowników (drukarka, wirtualny ekran)
+# i bez trybu prywatności.
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "3p-v*"
+
+permissions:
+  contents: read
+
+env:
+  SCITER_RUST_VERSION: "1.75"
+  LLVM_VERSION: "15.0.6"
+  FLUTTER_VERSION: "3.24.5"
+  VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
+  VERSION: "1.5.5"
+  APP_EXE: "3P-Pomoc-zdalna.exe"
+  OUT_NAME: "3P-Pomoc-zdalna"
+
+jobs:
+  generate-bridge:
+    uses: ./.github/workflows/bridge.yml
+    with:
+      use-cache: false
+
+  build-windows-x64:
+    name: Windows x64
+    needs: [generate-bridge]
+    runs-on: windows-2022
+    env:
+      TARGET: x86_64-pc-windows-msvc
+      VCPKG_TRIPLET: x64-windows-static
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+
+      - name: Apply 3P patch to hbb_common
+        # Submoduł wskazuje commit upstream; nasze zmiany w nim są publiczne jako łatka w tym repo.
+        shell: bash
+        run: |
+          git -C libs/hbb_common apply --verbose ../../3p/patches/hbb_common.patch
+          git -C libs/hbb_common diff --stat
+
+      - name: Check 3P branding and server
+        shell: bash
+        run: bash 3p/sprawdz.sh
+
+      - name: Restore bridge files
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: bridge-artifact
+          path: ./
+
+      - name: Install LLVM and Clang
+        uses: KyleMayes/install-llvm-action@ebc0426251bc40c7cd31162802432c68818ab8f0 # v2.0.9
+        with:
+          version: ${{ env.LLVM_VERSION }}
+
+      - name: Install flutter
+        uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225 # v2.12.0
+        with:
+          channel: "stable"
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          architecture: x64
+
+      # https://github.com/flutter/flutter/issues/155685
+      - name: Replace engine with rustdesk custom flutter engine
+        run: |
+          flutter doctor -v
+          flutter precache --windows
+          Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile windows-x64-release.zip
+          if ((Get-FileHash windows-x64-release.zip -Algorithm SHA256).Hash -ne 'ec8cabf36ee4ff24c8d98de25b00e70781eb03876265aee84d0fe554a110036e') { throw 'windows-x64-release.zip: SHA-256 mismatch' }
+          Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release
+          mv -Force windows-x64-release/*  C:/hostedtoolcache/windows/flutter/stable-${{ env.FLUTTER_VERSION }}-x64/bin/cache/artifacts/engine/windows-x64-release/
+
+      - name: Patch flutter
+        shell: bash
+        run: |
+          cp .github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff $(dirname $(dirname $(which flutter)))
+          cd $(dirname $(dirname $(which flutter)))
+          git apply flutter_3.24.4_dropdown_menu_enableFilter.diff
+
+      - name: Get Flutter packages (lockfile enforced)
+        working-directory: flutter
+        run: flutter pub get --enforce-lockfile
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with:
+          toolchain: ${{ env.SCITER_RUST_VERSION }}
+          targets: ${{ env.TARGET }}
+          components: "rustfmt"
+
+      - name: Setup vcpkg
+        uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
+        with:
+          vcpkgDirectory: C:\vcpkg
+          vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
+          doNotCache: true
+
+      - name: Install vcpkg dependencies
+        env:
+          VCPKG_BINARY_SOURCES: "clear"
+          VCPKG_DEFAULT_HOST_TRIPLET: ${{ env.VCPKG_TRIPLET }}
+        run: |
+          if ! $VCPKG_ROOT/vcpkg \
+            install \
+            --triplet ${{ env.VCPKG_TRIPLET }} \
+            --x-install-root="$VCPKG_ROOT/installed"; then
+            find "${VCPKG_ROOT}/" -name "*.log" | while read -r _1; do
+              echo "$_1:"
+              echo "======"
+              cat "$_1"
+              echo "======"
+              echo ""
+            done
+            exit 1
+          fi
+        shell: bash
+
+      - name: Build
+        run: |
+          python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec --vram
+          mv ./flutter/build/windows/x64/runner/Release ./pomoc
+          if (-not (Test-Path "./pomoc/${{ env.APP_EXE }}")) { throw "Brak ./pomoc/${{ env.APP_EXE }}" }
+
+      - name: Run the 3P test
+        # Test wbudowanej konfiguracji: serwer 3P, klucz, tryb „Akceptuj”, brak możliwości zmiany.
+        shell: bash
+        run: |
+          FEATURES=$(python3 ./build.py --portable --flutter --skip-portable-pack --hwcodec --vram --print-features)
+          cargo test --locked --release --lib --features "$FEATURES" custom_3p
+
+      - name: Check version
+        shell: powershell
+        run: |
+          $reportedVersion = (& ".\pomoc\${{ env.APP_EXE }}" --version | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0) { throw "--version exited with $LASTEXITCODE" }
+          if ($reportedVersion -cne $env:VERSION) { throw "Program podaje wersję '$reportedVersion', oczekiwano '$env:VERSION'" }
+
+      - name: Build self-extracted executable (portable + installer)
+        shell: bash
+        run: |
+          sed -i '/dpiAware/d' res/manifest.xml
+          pushd ./libs/portable
+          pip3 install -r requirements.txt
+          python3 ./generate.py -f ../../pomoc/ -o . -e ../../pomoc/${{ env.APP_EXE }}
+          popd
+          mkdir -p ./out
+          cp ./target/release/rustdesk-portable-packer.exe "./out/${{ env.OUT_NAME }}-x64.exe"
+          mv ./target/release/rustdesk-portable-packer.exe "./out/${{ env.OUT_NAME }}-x64-install.exe"
+          cd out
+          sha256sum *.exe | tee SHA256SUMS.txt
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: 3p-pomoc-zdalna-windows-x64
+          path: ./out
+          if-no-files-found: error
+
+  release:
+    name: Publish release
+    if: startsWith(github.ref, 'refs/tags/3p-v')
+    needs: [build-windows-x64]
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: 3p-pomoc-zdalna-windows-x64
+          path: ./out
+      - uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
+        with:
+          tag_name: ${{ github.ref_name }}
+          files: |
+            ./out/*.exe
+            ./out/SHA256SUMS.txt
