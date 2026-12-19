@@ -2211,6 +2211,10 @@ pub fn prepare_custom_client_update() -> ResultType<bool> {
 }
 
 pub fn get_license_from_exe_name() -> ResultType<CustomServer> {
+    // 3P: serwer jest wkompilowany (src/custom_3p.rs); nazwa pliku exe go nie zmienia.
+    if !crate::custom_3p::SERVER.is_empty() {
+        bail!("custom server from exe name is disabled");
+    }
     let mut exe = std::env::current_exe()?.to_str().unwrap_or("").to_owned();
     // if defined portable appname entry, replace original executable name with it.
     if let Ok(portable_exe) = std::env::var(PORTABLE_APPNAME_RUNTIME_ENV_KEY) {
