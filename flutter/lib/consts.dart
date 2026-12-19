@@ -19,6 +19,13 @@ const kKeyLegacyMode = 'legacy';
 const kKeyMapMode = 'map';
 const kKeyTranslateMode = 'translate';
 
+// 3P Pomoc zdalna (zmiana 3P, docs/ZMIANY-3P.md). Adresy muszą zgadzać się z src/custom_3p.rs.
+const String k3pDisplayName = '3P Pomoc zdalna';
+const String k3pWebsiteUrl = 'https://3perspective.com';
+const String k3pSourceUrl = 'https://3p-zdalny-pulpit.3perspective.com/kod/';
+const String k3pPrivacyUrl =
+    'https://3p-zdalny-pulpit.3perspective.com/prywatnosc/';
+
 const String kPlatformAdditionsIsWayland = "is_wayland";
 const String kPlatformAdditionsIsInstalled = "is_installed";
 const String kPlatformAdditionsIddImpl = "idd_impl";

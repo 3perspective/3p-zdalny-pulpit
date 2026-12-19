@@ -156,7 +156,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Installation Path", "Ścieżka instalacji"),
         ("Create start menu shortcuts", "Utwórz skrót w menu"),
         ("Create desktop icon", "Utwórz skrót na pulpicie"),
-        ("agreement_tip", "Wskazówki do umowy/zgody"),
+        ("agreement_tip", "Rozpoczynając instalację, akceptujesz warunki licencji."),
         ("Accept and Install", "Akceptuj i zainstaluj"),
         ("End-user license agreement", "Umowa licencyjna użytkownika końcowego"),
         ("Generating ...", "Trwa generowanie..."),

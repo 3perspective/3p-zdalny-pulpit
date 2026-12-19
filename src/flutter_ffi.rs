@@ -1150,7 +1150,8 @@ pub fn main_get_app_name() -> String {
 }
 
 pub fn main_get_app_name_sync() -> SyncReturn<String> {
-    SyncReturn(get_app_name())
+    // 3P: tytuły okien i teksty pokazują nazwę czytelną; nazwa techniczna zostaje w main_get_app_name.
+    SyncReturn(crate::custom_3p::DISPLAY_NAME.to_owned())
 }
 
 pub fn main_uri_prefix_sync() -> SyncReturn<String> {

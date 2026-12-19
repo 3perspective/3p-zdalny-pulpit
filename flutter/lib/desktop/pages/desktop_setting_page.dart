@@ -2663,7 +2663,7 @@ class _AboutState extends State<_About> {
                       .marginSymmetric(vertical: 4.0)),
               InkWell(
                   onTap: () {
-                    launchUrlString('https://rustdesk.com/privacy.html');
+                    launchUrlString(k3pPrivacyUrl);
                   },
                   child: Text(
                     translate('Privacy Statement'),
@@ -2671,14 +2671,23 @@ class _AboutState extends State<_About> {
                   ).marginSymmetric(vertical: 4.0)),
               InkWell(
                   onTap: () {
-                    launchUrlString('https://rustdesk.com');
+                    launchUrlString(k3pWebsiteUrl);
                   },
                   child: Text(
                     translate('Website'),
                     style: linkStyle,
                   ).marginSymmetric(vertical: 4.0)),
+              // 3P: licencja AGPL-3.0 i kod źródłowy tej wersji (wymóg licencji).
+              InkWell(
+                  onTap: () {
+                    launchUrlString(k3pSourceUrl);
+                  },
+                  child: const Text(
+                    'Kod źródłowy (AGPL-3.0)',
+                    style: linkStyle,
+                  ).marginSymmetric(vertical: 4.0)),
               Container(
-                decoration: const BoxDecoration(color: Color(0xFF2c8cff)),
+                decoration: const BoxDecoration(color: Color(0xFFA92D1C)),
                 padding:
                     const EdgeInsets.symmetric(vertical: 24, horizontal: 8),
                 child: SelectionArea(
@@ -2689,15 +2698,13 @@ class _AboutState extends State<_About> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Copyright © ${DateTime.now().toString().substring(0, 4)} Purslane Tech Pte. Ltd.\n$license',
+                            'Copyright © ${DateTime.now().toString().substring(0, 4)} 3P-erspective Sp. z o.o., Purslane Tech Pte. Ltd.\n'
+                            '$k3pDisplayName to wolne oprogramowanie na licencji GNU AGPL-3.0, '
+                            'zbudowane na otwartym kodzie programu RustDesk. '
+                            'Kod źródłowy tej wersji: $k3pSourceUrl'
+                            '${license.isEmpty ? '' : '\n$license'}',
                             style: const TextStyle(color: Colors.white),
                           ),
-                          Text(
-                            translate('Slogan_tip'),
-                            style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white),
-                          )
                         ],
                       ),
                     ),
