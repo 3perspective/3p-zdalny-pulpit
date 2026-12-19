@@ -48,8 +48,22 @@ Zamknięte drogi podmiany serwera:
 | Zmiana ustawień przez drugą stronę połączenia | `allow-remote-config-modification` = `N` |
 | Serwer zapasowy wkompilowany w `hbb_common` (`rs-ny.rustdesk.com`) | łatka `3p/patches/hbb_common.patch` podmienia go na serwer i klucz 3P |
 
-Program nadal raz sprawdza łączność IPv6, otwierając połączenie do `rustdesk.com:80`
-(`libs/hbb_common/src/socket_client.rs`); nie przesyła tam danych sesji. Do decyzji, czy to też usuwamy.
+### Z czym program się łączy
+
+Zasada (agents-manager, 20.12.2026): nic poza serwerem 3P. Przegląd adresów wkompilowanych w kod:
+
+| Adres w kodzie | Kiedy używany | U nas |
+|---|---|---|
+| `51.178.25.240` (21115–21117) | rejestracja, zestawienie i przekazywanie sesji | jedyny serwer |
+| adres IP konsultanta | połączenie bezpośrednie po przebiciu NAT (UDP/TCP) — to druga strona sesji, nie strona trzecia | bez zmian |
+| serwery STUN WebRTC (Cloudflare, Google, Antisip, Nextcloud) | gdy włączony transport WebRTC (domyślnie włączony w upstream) | **wyłączone**: `enable-webrtc` = `N` (wymuszone) |
+| `api.rustdesk.com/version/latest` | sprawdzanie aktualizacji | nieużywane (aktualizacje wyłączone) |
+| `admin.rustdesk.com` | serwer API, gdy nie ma własnego serwera | nieużywane (`api-server` wymuszony) |
+| `<IP>.nip.io` (zapytanie DNS) | tylko gdy komputer klienta ma wyłącznie IPv6 (NAT64): tak upstream zamienia adres IPv4 serwera na IPv6 | **zostaje** — bez tego klient w sieci tylko-IPv6 nie połączy się wcale; do decyzji |
+| `rustdesk.com:80` | wyłącznie w teście jednostkowym `test_nat64`, nie w programie | nie dotyczy |
+
+Wcześniejsza wersja tego dokumentu podawała, że program sprawdza IPv6 połączeniem do `rustdesk.com:80` — to
+był błąd odczytu: ten kod jest tylko w module testów.
 
 ## 3. Połączenie tylko po „Akceptuj”
 
@@ -58,7 +72,7 @@ Program nadal raz sprawdza łączność IPv6, otwierając połączenie do `rustd
 - `disable-change-permanent-password` = `Y`, brak hasła wstępnego (`password`/`salt` usuwane z ustawień twardych),
   panel „Zabezpieczenia” ukryty.
 - `conn-type` = `incoming`: program tylko przyjmuje połączenia; interfejs pokazuje sam numer ID.
-- Wyłączone: `direct-server` (dostęp po adresie IP), `enable-lan-discovery`, `allow-websocket`,
+- Wyłączone: `direct-server` (dostęp po adresie IP), `enable-lan-discovery`, `allow-websocket`, `enable-webrtc`,
   `enable-privacy-mode` (konsultant nie może zasłonić ekranu klientowi).
 - Okno połączenia z przyciskiem „Rozłącz” jest zawsze widoczne (ukrycie wymaga trybu hasła, którego nie ma).
 - Usługa Windows powstaje tylko wtedy, gdy klient sam uruchomi instalację; wersja przenośna jej nie zakłada.

@@ -39,7 +39,11 @@ const OVERWRITE: &[(&str, &str)] = &[
 ];
 
 /// Opcje lokalne, których użytkownik nie może zmienić.
-const OVERWRITE_LOCAL: &[(&str, &str)] = &[("enable-check-update", "N")];
+const OVERWRITE_LOCAL: &[(&str, &str)] = &[
+    ("enable-check-update", "N"),
+    // Bez WebRTC: jego domyślne serwery STUN (Cloudflare, Google, Antisip, Nextcloud) to strony trzecie.
+    ("enable-webrtc", "N"),
+];
 
 /// Ustawienia wbudowane (ukrycie paneli, blokady).
 const BUILTIN: &[(&str, &str)] = &[
