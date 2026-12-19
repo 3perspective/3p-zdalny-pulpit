@@ -81,7 +81,8 @@ był błąd odczytu: ten kod jest tylko w module testów.
 - Wyłączone: `direct-server` (dostęp po adresie IP), `enable-lan-discovery`, `allow-websocket`, `enable-webrtc`,
   `enable-privacy-mode` (konsultant nie może zasłonić ekranu klientowi), `enable-terminal` (terminal zdalny
   sprawdzał hasło Windows jeszcze przed „Akceptuj”, więc dawał miejsce do zgadywania haseł),
-  `allow-logon-screen-password` = `N`.
+  `allow-logon-screen-password` = `N`. `access-mode` = `custom` (wymuszone), bo `full` włączałoby wszystkie
+  uprawnienia z pominięciem opcji `enable-*`.
 - Okno połączenia z przyciskiem „Rozłącz” jest zawsze widoczne (ukrycie wymaga trybu hasła, którego nie ma).
 - Usługa Windows powstaje tylko wtedy, gdy klient sam uruchomi instalację; wersja przenośna jej nie zakłada.
 

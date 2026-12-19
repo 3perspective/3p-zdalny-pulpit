@@ -38,6 +38,9 @@ const OVERWRITE: &[(&str, &str)] = &[
     ("allow-auto-update", "N"),
     // Terminal zdalny sprawdza hasło Windows jeszcze przed „Akceptuj” — wyłączony.
     ("enable-terminal", "N"),
+    // „full” włączałoby z powrotem wszystkie uprawnienia (także terminal i tryb prywatności),
+    // bo jest sprawdzane przed opcjami enable-*; „custom” zostawia decyzję poszczególnym opcjom.
+    ("access-mode", "custom"),
 ];
 
 /// Program nie pyta obcych serwerów STUN: ani sondą IPv6 przy starcie (src/common.rs, test_ipv6),

@@ -33,6 +33,7 @@ ma "$C" 'pub const NO_THIRD_PARTY_STUN: bool = true;' "custom_3p: zakaz obcych s
 ma src/common.rs 'if crate::custom_3p::NO_THIRD_PARTY_STUN {' "common.rs: bez sondy STUN dla IPv6"
 ma src/rendezvous_mediator.rs 'let webrtc_viable = !crate::custom_3p::NO_THIRD_PARTY_STUN' "rendezvous_mediator.rs: bez odpowiedzi na ofertę WebRTC"
 ma "$C" '("enable-terminal", "N")' "custom_3p: bez terminala (hasło Windows przed Akceptuj)"
+ma "$C" '("access-mode", "custom")' "custom_3p: access-mode nie przywraca wyłączonych uprawnień"
 ma docs/ZMIANY-3P.md "$KEY" "ZMIANY-3P.md: klucz serwera"
 ma src/common.rs 'crate::custom_3p::apply();' "common.rs: konfiguracja 3P zamiast custom.txt"
 niema src/common.rs 'path.join("custom.txt")' "common.rs: custom.txt nie jest czytany"
