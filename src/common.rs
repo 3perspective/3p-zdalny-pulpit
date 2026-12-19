@@ -2857,6 +2857,12 @@ pub async fn test_ipv6() -> Option<tokio::task::JoinHandle<()>> {
     });
     */
 
+    // 3P: bez sondy STUN — jej serwery (Cloudflare, Google, Antisip, Nextcloud) to strony trzecie.
+    // Publiczny adres IPv6 bierzemy wyłącznie z lokalnego testu powyżej.
+    if crate::custom_3p::NO_THIRD_PARTY_STUN {
+        return None;
+    }
+
     Some(tokio::spawn(async {
         use hbb_common::futures::future::{select_ok, FutureExt};
         let tests = hbb_common::webrtc::WebRTCStream::default_stun_servers()

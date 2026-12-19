@@ -36,7 +36,13 @@ const OVERWRITE: &[(&str, &str)] = &[
     // Konsultant nie może zasłonić ekranu klientowi.
     ("enable-privacy-mode", "N"),
     ("allow-auto-update", "N"),
+    // Terminal zdalny sprawdza hasło Windows jeszcze przed „Akceptuj” — wyłączony.
+    ("enable-terminal", "N"),
 ];
+
+/// Program nie pyta obcych serwerów STUN: ani sondą IPv6 przy starcie (src/common.rs, test_ipv6),
+/// ani odpowiadając na ofertę WebRTC (src/rendezvous_mediator.rs).
+pub const NO_THIRD_PARTY_STUN: bool = true;
 
 /// Opcje lokalne, których użytkownik nie może zmienić.
 const OVERWRITE_LOCAL: &[(&str, &str)] = &[
@@ -54,6 +60,7 @@ const BUILTIN: &[(&str, &str)] = &[
     ("hide-security-settings", "Y"),
     ("hide-powered-by-me", "Y"),
     ("disable-change-permanent-password", "Y"),
+    ("allow-logon-screen-password", "N"),
 ];
 
 /// Ustawienia twarde: tylko połączenia przychodzące (klient przyjmuje pomoc, nie łączy się sam).

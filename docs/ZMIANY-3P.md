@@ -33,8 +33,14 @@ konfiguracji, kluczy rejestru. Nazwę czytelną dostają: tytuły okien (`main_g
 
 `src/custom_3p.rs` wpisuje przy starcie każdego procesu (przez `load_custom_client()`), jako
 `OVERWRITE_SETTINGS`: `custom-rendezvous-server` i `relay-server` = `51.178.25.240`, `key` = klucz publiczny
-serwera 3P, `api-server` = `http://51.178.25.240:21114`. Opcji z `OVERWRITE_SETTINGS` nie da się zapisać ani
-z interfejsu, ani z wiersza poleceń (`Config::set_option` je odrzuca).
+serwera 3P `YWEZoR87vhsncGU1RAdmcRimeBjeNzISCrw7ho4Vv48=`, `api-server` = `http://51.178.25.240:21114`.
+Opcji z `OVERWRITE_SETTINGS` nie da się zapisać ani z interfejsu, ani z wiersza poleceń
+(`Config::set_option` je odrzuca).
+
+Adres `api-server` to zwykłe HTTP, tak jak w upstream dla własnego serwera bez wersji Pro. Na porcie 21114
+naszego serwera nic nie działa (serwer OSS nie ma API), więc program niczego tam nie wysyła skutecznie. Gdyby
+kiedyś stanęło tam API, trzeba je wystawić po HTTPS i zmienić ten adres — inaczej dane urządzenia szłyby
+bez szyfrowania.
 
 Zamknięte drogi podmiany serwera:
 
@@ -56,7 +62,7 @@ Zasada (agents-manager, 20.12.2026): nic poza serwerem 3P. Przegląd adresów wk
 |---|---|---|
 | `51.178.25.240` (21115–21117) | rejestracja, zestawienie i przekazywanie sesji | jedyny serwer |
 | adres IP konsultanta | połączenie bezpośrednie po przebiciu NAT (UDP/TCP) — to druga strona sesji, nie strona trzecia | bez zmian |
-| serwery STUN WebRTC (Cloudflare, Google, Antisip, Nextcloud) | gdy włączony transport WebRTC (domyślnie włączony w upstream) | **wyłączone**: `enable-webrtc` = `N` (wymuszone) |
+| serwery STUN WebRTC (Cloudflare, Google, Antisip, Nextcloud) | upstream pyta je w trzech miejscach: transport WebRTC po stronie łączącej się, odpowiedź na ofertę WebRTC po stronie sterowanej (bez sprawdzania opcji), sonda publicznego IPv6 przy starcie usługi i przy połączeniach | **wyłączone we wszystkich trzech**: `enable-webrtc` = `N` (wymuszone), stała `NO_THIRD_PARTY_STUN` w `src/custom_3p.rs` blokuje odpowiedź na ofertę (`src/rendezvous_mediator.rs`) i sondę (`test_ipv6` w `src/common.rs`); publiczny IPv6 bierzemy tylko z lokalnego testu |
 | `api.rustdesk.com/version/latest` | sprawdzanie aktualizacji | nieużywane (aktualizacje wyłączone) |
 | `admin.rustdesk.com` | serwer API, gdy nie ma własnego serwera | nieużywane (`api-server` wymuszony) |
 | `<IP>.nip.io` (zapytanie DNS) | tylko gdy komputer klienta ma wyłącznie IPv6 (NAT64): tak upstream zamienia adres IPv4 serwera na IPv6 | **zostaje** — bez tego klient w sieci tylko-IPv6 nie połączy się wcale; do decyzji |
@@ -73,7 +79,9 @@ był błąd odczytu: ten kod jest tylko w module testów.
   panel „Zabezpieczenia” ukryty.
 - `conn-type` = `incoming`: program tylko przyjmuje połączenia; interfejs pokazuje sam numer ID.
 - Wyłączone: `direct-server` (dostęp po adresie IP), `enable-lan-discovery`, `allow-websocket`, `enable-webrtc`,
-  `enable-privacy-mode` (konsultant nie może zasłonić ekranu klientowi).
+  `enable-privacy-mode` (konsultant nie może zasłonić ekranu klientowi), `enable-terminal` (terminal zdalny
+  sprawdzał hasło Windows jeszcze przed „Akceptuj”, więc dawał miejsce do zgadywania haseł),
+  `allow-logon-screen-password` = `N`.
 - Okno połączenia z przyciskiem „Rozłącz” jest zawsze widoczne (ukrycie wymaga trybu hasła, którego nie ma).
 - Usługa Windows powstaje tylko wtedy, gdy klient sam uruchomi instalację; wersja przenośna jej nie zakłada.
 
